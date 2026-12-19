@@ -38,31 +38,34 @@ export function ProfilePage() {
   const router = useRouter();
   const { data: session } = useSession();
   const [profile, setProfile] = React.useState<UserProfileData | null>(null);
-  const [loading, setLoading] = React.useState(true);
   const [editing, setEditing] = React.useState(false);
   const [name, setName] = React.useState("");
   const [saving, setSaving] = React.useState(false);
 
   // Fetch full profile info
-  const fetchProfile = React.useCallback(async () => {
-    try {
-      setLoading(true);
-      const res = await fetch("/api/profile");
-      if (!res.ok) throw new Error("Failed to load profile");
-      const data = await res.json();
-      setProfile(data.user);
-      setName(data.user.name);
-    } catch (err) {
-      console.error(err);
-      toast.error("Error loading profile");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   React.useEffect(() => {
+    let active = true;
+
+    async function fetchProfile() {
+      try {
+        const res = await fetch("/api/profile");
+        if (!res.ok) throw new Error("Failed to load profile");
+        const data = await res.json();
+        if (!active) return;
+        setProfile(data.user);
+        setName(data.user.name);
+      } catch (err) {
+        if (!active) return;
+        console.error(err);
+        toast.error("Error loading profile");
+      }
+    }
+
     fetchProfile();
-  }, [fetchProfile]);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleUpdateName = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,16 +1,16 @@
 # TaskPulse - Full-Stack Task Management Platform
 
-A modern, production-grade Task Management application built for a developer skills assessment. Features full CRUD operations, live analytics, responsive desktop & mobile layouts, dark/light theme toggle, and database persistence powered by **Neon PostgreSQL** with **Better Auth** authentication.
+A modern, production-grade Task Management application built with Next.js App Router, Prisma ORM 7, Neon PostgreSQL, and Better Auth. Features full CRUD operations, live analytics, responsive desktop & mobile layouts, and dark/light theme support.
 
 ---
 
-## 🛠 Tech Stack
+## Tech Stack
 
-* **Framework:** [Next.js App Router](https://nextjs.org/) (Next.js 16 + React 19)
+* **Framework:** [Next.js 16.5.3 App Router](https://nextjs.org/) (React 19, Turbopack, Cache Components, Partial Prefetching)
 * **Language:** [TypeScript](https://www.typescriptlang.org/) (strict mode)
-* **Database:** [Neon PostgreSQL](https://neon.tech/) (Serverless Postgres with native pooling)
-* **ORM:** [Prisma ORM 7](https://www.prisma.io/) (`@prisma/client` + `@prisma/adapter-pg`)
-* **Authentication:** [Better Auth](https://www.better-auth.com/) (Session-based auth with salted password hashing)
+* **Database:** [Neon PostgreSQL](https://neon.tech/) (Serverless Postgres with pooling)
+* **ORM:** [Prisma ORM 7](https://www.prisma.io/) (`@prisma/client` + `@prisma/adapter-pg`, configured via `prisma7.config.ts`)
+* **Authentication:** [Better Auth](https://www.better-auth.com/) (HTTP-only session cookies with salted password hashing)
 * **Validation:** [Zod](https://zod.dev/) & [React Hook Form](https://react-hook-form.com/) (`@hookform/resolvers`)
 * **Styling:** [Tailwind CSS v4](https://tailwindcss.com/) & [shadcn/ui](https://ui.shadcn.com/)
 * **Icons:** [Lucide React](https://lucide.dev/)
@@ -18,103 +18,33 @@ A modern, production-grade Task Management application built for a developer ski
 
 ---
 
-## ✨ Features
+## Features
 
-1. **Public Landing Page:**
-   * Modern SaaS design with value proposition, live UI mockup, feature breakdown, and tech stack badges.
-2. **Authentication:**
-   * Secure registration and login powered by Better Auth.
-   * HTTP-only session cookies and password encryption stored in Neon PostgreSQL.
+1. **Public Landing Page:** SaaS marketing page with live UI preview, feature breakdown, and tech stack badges.
+2. **Authentication:** Registration, sign-in, and sign-out powered by Better Auth with HTTP-only session cookies persisted in PostgreSQL.
 3. **Task Dashboard:**
-   * **Full CRUD Operations:** Create, view, edit, complete, and delete tasks.
-   * **Dual View Modes:** Card Grid View and dense Table View.
-   * **Instant Status Toggle:** One-click task completion checkbox with strikethrough styling and `completedAt` timestamp tracking.
-   * **Search & Filters:** Real-time search by title, description, or tags; status filtering (All, To Do, In Progress, Completed); priority filtering (All, Low, Medium, High, Urgent).
-   * **Sorting:** Sort by creation date (newest/oldest), due date (earliest/latest), and title (A-Z).
-4. **Task Statistics & Analytics:**
-   * Summary metric cards for Total Tasks, Completed, In Progress, and Overdue tasks.
-   * Dedicated `/dashboard/analytics` view with completion rate progress bars, priority distribution, and recent activity.
-5. **Responsive Layouts:**
-   * Desktop sidebar with workspace navigation, database connection indicator, and profile quick actions.
-   * Mobile navigation with responsive slide-over drawer.
-6. **Profile & Account Management:**
-   * Account summary, member join date, total tasks created, and inline display name editing.
-   * Secure sign-out action with redirect to login.
-7. **REST API Endpoints:**
-   * Fully authenticated endpoints under `/api/tasks`, `/api/tasks/[id]`, `/api/tasks/stats`, and `/api/profile`.
+   * Full CRUD operations (create, view, edit, complete, delete).
+   * Dual view modes: Card Grid View and Table View.
+   * One-click completion toggle with `completedAt` timestamp tracking.
+   * Search by title, description, or tags; filter by status and priority; sort by created date, due date, or title.
+4. **Statistics & Analytics:** Metric cards and `/dashboard/analytics` with completion rate, priority distribution, and recent activity.
+5. **Profile & Account Management:** Profile overview, task count, inline display name editing, and sign-out at `/dashboard/profile`.
+6. **Responsive UI & Theme Toggle:** Desktop sidebar, mobile navigation drawer, and hydration-safe dark/light mode toggle.
+7. **Authenticated REST API:** Endpoints under `/api/tasks`, `/api/tasks/[id]`, `/api/tasks/stats`, and `/api/profile`.
 
 ---
 
-## 🗄️ Database Schema (Prisma ORM)
+## Database Schema (Prisma ORM)
 
-```prisma
-model User {
-  id            String    @id @default(cuid())
-  name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
-  image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  tasks         Task[]
-  @@map("user")
-}
+Defined in [`prisma/schema.prisma`](prisma/schema.prisma) with Better Auth models (`User`, `Session`, `Account`, `Verification`) and `Task`:
 
-model Session {
-  id        String   @id @default(cuid())
-  expiresAt DateTime
-  token     String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  ipAddress String?
-  userAgent String?
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  @@index([userId])
-  @@map("session")
-}
-
-model Task {
-  id          String       @id @default(cuid())
-  title       String
-  description String?
-  status      TaskStatus   @default(TODO)
-  priority    TaskPriority @default(MEDIUM)
-  dueDate     DateTime?
-  completedAt DateTime?
-  tags        String?
-  userId      String
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-
-  @@index([userId])
-  @@index([status])
-  @@index([priority])
-  @@index([dueDate])
-  @@index([createdAt])
-  @@map("task")
-}
-
-enum TaskStatus {
-  TODO
-  IN_PROGRESS
-  COMPLETED
-}
-
-enum TaskPriority {
-  LOW
-  MEDIUM
-  HIGH
-  URGENT
-}
-```
+* **`TaskStatus`:** `TODO`, `IN_PROGRESS`, `COMPLETED`
+* **`TaskPriority`:** `LOW`, `MEDIUM`, `HIGH`, `URGENT`
+* **`Task`:** `id`, `title`, `description`, `status`, `priority`, `dueDate`, `completedAt`, `tags`, `userId` (FK → `User`), `createdAt`, `updatedAt`, with indexes on `userId`, `status`, `priority`, `dueDate`, and `createdAt`.
 
 ---
 
-## 🔌 REST API Reference
+## REST API Reference
 
 | Method | Endpoint | Description | Auth Required |
 |---|---|---|---|
@@ -122,7 +52,7 @@ enum TaskPriority {
 | `POST` | `/api/auth/sign-in/email` | Sign in with email and password | No |
 | `POST` | `/api/auth/sign-out` | End active user session | Yes |
 | `GET` | `/api/auth/get-session` | Retrieve active user session | Yes |
-| `GET` | `/api/tasks` | List tasks (supports `search`, `status`, `priority`, `sortBy`, `sortOrder`) | Yes |
+| `GET` | `/api/tasks` | List tasks (`search`, `status`, `priority`, `sortBy`, `sortOrder`) | Yes |
 | `POST` | `/api/tasks` | Create a new task (Zod validated) | Yes |
 | `GET` | `/api/tasks/:id` | Retrieve single task by ID | Yes |
 | `PATCH` | `/api/tasks/:id` | Update task fields / toggle completion | Yes |
@@ -133,51 +63,81 @@ enum TaskPriority {
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### 1. Prerequisites
-* Node.js v20+ or v24
-* npm, pnpm, or bun
+* Node.js v20+ (tested on v24)
+* npm
+* A [Neon PostgreSQL](https://console.neon.tech/) project (or any PostgreSQL database)
 
-### 2. Environment Variables
-Create or verify `.env` contains:
-
-```env
-DATABASE_URL="postgresql://<user>:<password>@<host>/<database>?sslmode=require"
-BETTER_AUTH_SECRET="<32-character-secret>"
-BETTER_AUTH_URL="http://localhost:3000"
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-```
-
-### 3. Database Migration & Client Generation
+### 2. Install Dependencies
 ```bash
-npx prisma db push
-npx prisma generate
+npm install
 ```
 
-### 4. Running the Development Server
+### 3. Configure Environment Variables
+Copy `.env.example` to `.env` and fill in your values:
+
+```bash
+# PowerShell
+Copy-Item .env.example .env
+
+# macOS / Linux / Git Bash
+cp .env.example .env
+```
+
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | Pooled PostgreSQL connection string used at runtime by Prisma & the app |
+| `DATABASE_URL_UNPOOLED` | Direct (unpooled) connection string recommended for migrations and admin tasks |
+| `NEON_BRANCH` | Active Neon branch name (e.g. `main`) |
+| `BETTER_AUTH_SECRET` | Random 32-byte secret (generate with `openssl rand -hex 32`) |
+| `BETTER_AUTH_URL` | Base URL for Better Auth trusted origins (e.g. `http://localhost:3000`) |
+| `NEXT_PUBLIC_APP_URL` | Public app URL used by the auth client (e.g. `http://localhost:3000`) |
+
+> **Never commit `.env` or share database credentials.** `.gitignore` excludes `.env*` while keeping `.env.example` tracked.
+
+### 4. Push Schema & Generate Prisma Client
+This project uses `prisma7.config.ts` instead of the default `prisma.config.ts`, so pass `--config prisma7.config.ts`:
+
+```bash
+npx prisma db push --config prisma7.config.ts
+npx prisma generate --config prisma7.config.ts
+```
+
+### 5. View Database Tables
+* **Local GUI (Prisma Studio):**
+  ```bash
+  npx prisma studio --config prisma7.config.ts
+  ```
+  Opens at [http://localhost:5555](http://localhost:5555) (for local development only).
+* **Neon Console (Web):** Open your project at [console.neon.tech](https://console.neon.tech/), select your branch, and click **Tables** in the left sidebar.
+
+### 6. Run the Development Server
 ```bash
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) to view the application.
+Open [http://localhost:3000](http://localhost:3000).
 
-### 5. Running Production Build
+### 7. Verify Build, Lint & Integration Tests
 ```bash
+npm run lint
+npx tsc --noEmit
 npm run build
 npm run start
 ```
 
-### 6. Running Integration Tests
+With the server running against a dev/test database, you can run the integration test suite:
 ```bash
 node test-app.mjs
 ```
-The automated test suite verifies:
-* Public landing page rendering
-* Better Auth user registration & session generation
-* Session verification
-* Task creation with Zod validation
-* Filter queries (Status, Priority, Search text)
-* Task updates and `completedAt` timestamp setting
-* Task analytics aggregation
-* Profile retrieval & display name updates
-* Task deletion and database consistency
+*(Note: `test-app.mjs` creates a test user and sample tasks in the database configured in `.env`.)*
+
+---
+
+## Security & Upgrade Notes
+
+* Upgraded from Next.js `16.4.0` to `16.5.3` (`eslint-config-next` matched at `16.5.3`) to address a published security advisory.
+* Enabled `experimental.agentUpgrade: "security"` in [`next.config.ts`](next.config.ts).
+* Fixed prerender error handling in `src/app/api/tasks/stats/route.ts` by calling `await connection()` outside `try/catch`.
+* Fixed React 19 `react-hooks/set-state-in-effect` ESLint errors in `src/app/dashboard/profile/page.tsx` and `src/components/theme-toggle.tsx`.

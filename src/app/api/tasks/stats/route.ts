@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { connection, NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { TaskStatus, TaskPriority } from "@/generated/prisma/client";
 
 export async function GET(request: NextRequest) {
+  await connection();
   try {
     const session = await auth.api.getSession({
       headers: request.headers,
@@ -74,7 +75,7 @@ export async function GET(request: NextRequest) {
     console.error("Error fetching task statistics:", error);
     return NextResponse.json(
       { error: "Failed to fetch task statistics" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
